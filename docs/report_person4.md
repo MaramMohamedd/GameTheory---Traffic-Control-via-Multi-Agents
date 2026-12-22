@@ -1,52 +1,50 @@
-# Equilibrium Formulations
-A strategy profile is a Nash equilibrium when neither agent can raise its own payoff by
-changing its action alone.
+# Nash Equilibrium Analysis of the Intersection Game
 
-Pure: (a_NS*, a_EW*) with u_NS(a_NS*, a_EW*) >= u_NS(a, a_EW*) for every action a, and the
-same for EW. The solver marks each agent's best replies and keeps the cells marked by both.
+## 1. Objective
+This part of the project finds the stable outcomes of the game between the North-South (NS) and East-West (EW) agents. Each agent chooses GO, YIELD or STOP. A Nash equilibrium is a pair of strategies from which neither agent gains by changing on its own.
 
-Mixed: each agent picks probabilities over actions. Every action used with positive
-probability must give the same expected payoff, and no unused action may give more. The
-solver tries each pair of equal-sized supports, solves these linear equations, and keeps the
-solutions that satisfy both conditions (support enumeration).
+## 2. Method
 
-# Calculations (queues 3 and 3, no signal)
-STOP is strictly dominated by YIELD, which leaves (NS, EW) payoffs:
+### 2.1 Pure equilibria
+`pure_nash()` marks NS's best action against each EW action, and EW's best action against each NS action. A cell marked by both is a pure equilibrium.
 
-|       | GO           | YIELD        |
-|-------|--------------|--------------|
-| GO    | -100, -100   | -2, -8.2     |
-| YIELD | -8.2, -2     | -5.9, -5.9   |
+### 2.2 Mixed equilibria
+In a mixed equilibrium, agents choose actions with probabilities. `mixed_nash()` uses support enumeration, where the support is the set of actions played with positive probability:
 
-Pure equilibria: (GO, YIELD) and (YIELD, GO).
+1. Choose a support of equal size (2 or 3 actions) for each agent.
+2. Solve the linear equations that give the opponent the same expected payoff for every action in its support, with probabilities summing to 1.
+3. Keep the solution only if all probabilities are positive and no action outside the support pays more.
 
-Mixed: let q be the probability that EW plays GO. NS is indifferent when
--100q - 2(1-q) = -8.2q - 5.9(1-q), so q = 3.9 / 95.7 = 0.041. By symmetry NS also plays GO
-with probability 0.041.
+## 3. Worked Example: Queues of 3, No Signal
+STOP always pays less than YIELD, so it is strictly dominated and removed. The remaining payoffs (NS, EW) are:
 
-# Nash's Existence Theorem
-Every game with finitely many players and finitely many actions has at least one Nash
-equilibrium, possibly in mixed strategies (Nash, 1950). The proof applies a fixed-point
-theorem to the best-response correspondence: the set of mixed profiles is compact and convex,
-so some profile is a best response to itself. This game has 2 players and 3 actions each, so
-the theorem applies. It guarantees existence, not uniqueness.
+| NS \ EW | GO | YIELD |
+|---|---|---|
+| **GO** | -100, -100 | -2, -8.2 |
+| **YIELD** | -8.2, -2 | -5.9, -5.9 |
 
-# Scenario Results
+**Pure equilibria.** (GO, YIELD) and (YIELD, GO). In each, changing alone makes that agent worse off.
 
-| Queues (NS, EW) | Signal | Emergency | Pure equilibria       | Mixed P(GO): NS, EW |
-|-----------------|--------|-----------|-----------------------|---------------------|
-| 3, 3            | none   | none      | (GO,YIELD), (YIELD,GO) | 0.041, 0.041       |
-| 8, 1            | none   | none      | (GO,YIELD), (YIELD,GO) | 0.034, 0.057       |
-| 3, 3            | none   | NS        | (GO,YIELD), (YIELD,GO) | 0.041, 0.208       |
-| 3, 3            | NS     | none      | (GO,YIELD)             | none               |
-| 3, 3            | EW     | none      | (YIELD,GO)             | none               |
-| 3, 3            | EW     | NS        | (YIELD,GO)             | none               |
+**Mixed equilibrium.** Let q be the probability that EW plays GO. NS is indifferent between GO and YIELD when:
 
-# Discussion
-- Without a signal there are two pure equilibria, so the agents have a coordination problem.
-  A signal leaves a single equilibrium.
-- In a mixed equilibrium an agent's probabilities are set by the other agent's payoffs. An
-  emergency vehicle on NS therefore raises EW's probability of GO, not NS's. The mixed
-  equilibrium is not a good rule for giving priority.
-- Limitation: an emergency vehicle facing a red light still yields at ordinary queue
-  lengths, because the red-light fine (50) outweighs its delay cost.
+- Payoff of GO: -100q - 2(1 - q) = -2 - 98q
+- Payoff of YIELD: -8.2q - 5.9(1 - q) = -5.9 - 2.3q
+- Setting them equal: q = 3.9 / 95.7 = 0.041
+
+The game is symmetric, so NS also plays GO with probability 0.041. Each agent expects a payoff of about -5.99, and both choose GO together about 0.17% of the time.
+
+## 4. Existence of Equilibrium
+Nash's theorem (1950) states that every game with a finite number of players and actions has at least one equilibrium in mixed strategies (pure strategies are a special case). Our game has two players with three actions each, so an equilibrium must exist. The theorem does not say that it is unique or pure.
+
+## 5. Results
+
+| Queues (NS, EW) | Signal | Emergency | Pure equilibria | Mixed P(GO): NS, EW |
+|---|---|---|---|---|
+| 3, 3 | None | None | (GO, YIELD), (YIELD, GO) | 0.041, 0.041 |
+| 8, 1 | None | None | (GO, YIELD), (YIELD, GO) | 0.034, 0.057 |
+| 3, 3 | None | NS | (GO, YIELD), (YIELD, GO) | 0.041, 0.208 |
+| 3, 3 | NS green | None | (GO, YIELD) | None |
+| 3, 3 | EW green | None | (YIELD, GO) | None |
+| 3, 3 | EW green | NS | (YIELD, GO) | None |
+
+
