@@ -5,14 +5,15 @@ This part of the project finds the stable outcomes of the game between the North
 
 ## 2. Method
 
+### Equilibrium Formulations
+A strategy profile is a Nash equilibrium when neither agent can raise its own payoff by changing its action alone.
+
+Pure: (a\_NS\*, a\_EW\*) with u\_NS(a\_NS\*, a\_EW\*) >= u\_NS(a, a\_EW\*) for every action a, and the same for EW. The solver marks each agent's best replies and keeps the cells marked by both.
+
+Mixed: each agent picks probabilities over actions. Every action used with positive probability must give the same expected payoff, and no unused action may give more. The solver tries each pair of equal-sized supports, solves these linear equations, and keeps the solutions that satisfy both conditions (support enumeration).
+
 ### 2.1 Pure equilibria
 `pure_nash()` marks NS's best action against each EW action, and EW's best action against each NS action. A cell marked by both is a pure equilibrium.
-
-A pair $(a_{NS}^*, a_{EW}^*)$ is a pure Nash equilibrium when both conditions hold:
-
-$$u_{NS}(a_{NS}^*, a_{EW}^*) \ge u_{NS}(a, a_{EW}^*) \quad \text{for every action } a$$
-
-$$u_{EW}(a_{NS}^*, a_{EW}^*) \ge u_{EW}(a_{NS}^*, b) \quad \text{for every action } b$$
 
 ### 2.2 Mixed equilibria
 In a mixed equilibrium, agents choose actions with probabilities. `mixed_nash()` uses support enumeration, where the support is the set of actions played with positive probability:
@@ -20,20 +21,6 @@ In a mixed equilibrium, agents choose actions with probabilities. `mixed_nash()`
 1. Choose a support of equal size (2 or 3 actions) for each agent.
 2. Solve the linear equations that give the opponent the same expected payoff for every action in its support, with probabilities summing to 1.
 3. Keep the solution only if all probabilities are positive and no action outside the support pays more.
-
-Let $p_a$ be the probability that NS plays $a$, and $q_b$ the probability that EW plays $b$. The expected payoffs of each pure action are:
-
-$$U_{NS}(a, q) = \sum_b q_b \, u_{NS}(a, b) \qquad U_{EW}(p, b) = \sum_a p_a \, u_{EW}(a, b)$$
-
-With supports $S_{NS}$ and $S_{EW}$, and equilibrium payoffs $v_{NS}$ and $v_{EW}$, a mixed equilibrium satisfies:
-
-$$U_{NS}(a, q) = v_{NS} \text{ for } a \in S_{NS}, \qquad U_{NS}(a, q) \le v_{NS} \text{ for } a \notin S_{NS}$$
-
-$$U_{EW}(p, b) = v_{EW} \text{ for } b \in S_{EW}, \qquad U_{EW}(p, b) \le v_{EW} \text{ for } b \notin S_{EW}$$
-
-$$\sum_a p_a = 1, \qquad \sum_b q_b = 1$$
-
-Probabilities are positive inside each support and zero outside it.
 
 ## 3. Worked Example: Queues of 3, No Signal
 STOP always pays less than YIELD, so it is strictly dominated and removed. The remaining payoffs (NS, EW) are:
