@@ -1,67 +1,70 @@
-"""Person 4: pure and mixed Nash equilibria.
+"""Nash equilibrium solvers for the two-agent intersection game (Person 4).
 
-Convention (shared by the team):
-    payoffs[player, ns_action, ew_action]
-    player 0 = North-South (rows), player 1 = East-West (columns)
-    actions, in order: GO, YIELD, STOP
+payoffs[player, ns_action, ew_action], player 0 = NS, player 1 = EW.
 """
 from itertools import combinations
 
 import numpy as np
+
+ACTIONS = ("GO", "YIELD", "STOP")
 TOL = 1e-9
 
 
 def pure_nash(payoffs):
-    """Return every pure equilibrium as a list of (ns_action_index, ew_action_index)."""
+    """Return all pure equilibria as (ns_index, ew_index) pairs (see ACTIONS)."""
     ns, ew = np.asarray(payoffs, dtype=float)
-    ns_best = ns >= ns.max(axis=0, keepdims=True) - TOL   # best row in each column
-    ew_best = ew >= ew.max(axis=1, keepdims=True) - TOL   # best column in each row
+    # A cell is an equilibrium if each action is a best response to the other.
+    ns_best = ns >= ns.max(axis=0, keepdims=True) - TOL
+    ew_best = ew >= ew.max(axis=1, keepdims=True) - TOL
     return [(int(i), int(j)) for i, j in np.argwhere(ns_best & ew_best)]
 
 
-def _indifference(matrix):
-    """Find probabilities q over the columns that give every row the same value.
+def _solve_indifference(matrix, own, other):
+    """Find the opponent's mix over `other` that makes every action in `own` equal.
 
-    Solves  matrix @ q - v = 0  and  sum(q) = 1.  Returns (q, v) or None.
+    matrix[own_action, opponent_action] is the deciding player's payoff.
+    Returns the full probability vector, or None if no valid mix exists.
     """
-    k = len(matrix)
-    system = np.block([[matrix, -np.ones((k, 1))],
-                       [np.ones((1, k)), np.zeros((1, 1))]])
+    k = len(own)
+    # Unknowns: k probabilities and the common expected payoff v.
+    system = np.zeros((k + 1, k + 1))
+    system[:k, :k] = matrix[np.ix_(own, other)]
+    system[:k, k] = -1
+    system[k, :k] = 1
     target = np.zeros(k + 1)
-    target[-1] = 1.0
+    target[k] = 1
+
     try:
         solution = np.linalg.solve(system, target)
     except np.linalg.LinAlgError:
         return None
-    return solution[:k], solution[k]
+
+    probs, value = solution[:k], solution[k]
+    if np.any(probs <= TOL):
+        return None
+
+    mix = np.zeros(matrix.shape[1])
+    mix[list(other)] = probs
+    # No action may pay more than the ones being mixed.
+    if np.max(matrix @ mix) > value + 1e-7:
+        return None
+    return mix
 
 
 def mixed_nash(payoffs):
-    """Return the mixed equilibria as a list of (ns_probs, ew_probs) arrays.
+    """Return mixed equilibria as (ns_probs, ew_probs), by support enumeration.
 
-    Method: support enumeration. Pure equilibria are left to pure_nash().
-    Only equal-sized supports are tried, which finds all equilibria of a
-    non-degenerate game. With tied payoffs there can be infinitely many
-    equilibria, and this does not list them all.
+    Probabilities follow the order GO, YIELD, STOP. Pure equilibria are not
+    repeated here. Assumes a non-degenerate game (equal-size supports).
     """
     ns, ew = np.asarray(payoffs, dtype=float)
-    rows, cols = ns.shape
-    found = []
-    for k in range(2, min(rows, cols) + 1):
-        for s_ns in combinations(range(rows), k):
-            for s_ew in combinations(range(cols), k):
-                # EW's mix q makes NS indifferent; NS's mix p makes EW indifferent.
-                a = _indifference(ns[np.ix_(s_ns, s_ew)])
-                b = _indifference(ew[np.ix_(s_ns, s_ew)].T)
-                if a is None or b is None:
-                    continue
-                (q_s, v_ns), (p_s, v_ew) = a, b
-                if q_s.min() <= TOL or p_s.min() <= TOL:
-                    continue
-                p, q = np.zeros(rows), np.zeros(cols)
-                p[list(s_ns)], q[list(s_ew)] = p_s, q_s
-                # No action outside the support may pay more.
-                if (ns @ q).max() > v_ns + TOL or (p @ ew).max() > v_ew + TOL:
-                    continue
-                found.append((p, q))
-    return found
+    results = []
+    for size in range(2, len(ACTIONS) + 1):
+        for ns_support in combinations(range(len(ACTIONS)), size):
+            for ew_support in combinations(range(len(ACTIONS)), size):
+                # EW's mix keeps NS indifferent, and NS's mix keeps EW indifferent.
+                ew_mix = _solve_indifference(ns, ns_support, ew_support)
+                ns_mix = _solve_indifference(ew.T, ew_support, ns_support)
+                if ew_mix is not None and ns_mix is not None:
+                    results.append((ns_mix, ew_mix))
+    return results
