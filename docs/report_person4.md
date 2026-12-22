@@ -64,9 +64,4 @@ Nash's theorem (1950) states that every game with a finite number of players and
 
 As the NS queue grows from 0 to 20, EW's probability of GO rises from about 3.1% to 9.5%, while NS's stays at about 4.1%. NS's mix is chosen to keep EW indifferent, and EW's payoffs do not change.
 
-## 6. Discussion
-- **Coordination.** Without a signal there are two pure equilibria, and the game alone does not tell the agents which to follow.
-- **Signals.** In the tested cases, a green light leaves one equilibrium and so removes the coordination problem.
-- **Priority.** An emergency vehicle on NS raises EW's mixed probability of GO, not NS's, because each agent's mix is set by the other's payoffs. The mixed equilibrium is therefore a poor way to give priority.
-- **Red-light limitation.** At queues of 3, an NS emergency vehicle facing a red light still yields, because of the size of the red-light fine in the payoff model.
-- **Solver limitation.** Only equal-sized supports are checked, so some equilibria of degenerate games (for example, with tied payoffs) may be missed.
+
