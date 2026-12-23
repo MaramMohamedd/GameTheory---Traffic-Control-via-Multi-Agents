@@ -13,8 +13,8 @@ def pure_nash(payoffs):
     """Return all pure equilibria as (ns_index, ew_index) pairs (see ACTIONS)."""
     ns, ew = np.asarray(payoffs, dtype=float)
     # A cell is an equilibrium if each action is a best response to the other.
-    ns_best = ns >= ns.max(axis=0, keepdims=True)
-    ew_best = ew >= ew.max(axis=1, keepdims=True)
+    ns_best = (ns == ns.max(axis=0, keepdims=True))
+    ew_best = (ew == ew.max(axis=1, keepdims=True))
     return [(int(i), int(j)) for i, j in np.argwhere(ns_best & ew_best)]
 
 
