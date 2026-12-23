@@ -1,4 +1,4 @@
-"""Nash equilibrium solvers for the two-agent intersection game (Person 4).
+"""Nash equilibrium solvers for the two-agent intersection game .
 
 payoffs[player, ns_action, ew_action], player 0 = NS, player 1 = EW.
 """
@@ -7,15 +7,14 @@ from itertools import combinations
 import numpy as np
 
 ACTIONS = ("GO", "YIELD", "STOP")
-TOL = 1e-9
 
 
 def pure_nash(payoffs):
     """Return all pure equilibria as (ns_index, ew_index) pairs (see ACTIONS)."""
     ns, ew = np.asarray(payoffs, dtype=float)
     # A cell is an equilibrium if each action is a best response to the other.
-    ns_best = ns >= ns.max(axis=0, keepdims=True) - TOL
-    ew_best = ew >= ew.max(axis=1, keepdims=True) - TOL
+    ns_best = ns >= ns.max(axis=0, keepdims=True)
+    ew_best = ew >= ew.max(axis=1, keepdims=True)
     return [(int(i), int(j)) for i, j in np.argwhere(ns_best & ew_best)]
 
 
@@ -40,13 +39,15 @@ def _solve_indifference(matrix, own, other):
         return None
 
     probs, value = solution[:k], solution[k]
-    if np.any(probs <= TOL):
+    # Every supported action needs a positive probability.
+    if np.any(probs <= 0):
         return None
 
     mix = np.zeros(matrix.shape[1])
     mix[list(other)] = probs
-    # No action may pay more than the ones being mixed.
-    if np.max(matrix @ mix) > value + 1e-7:
+    # No unused action may pay more than the ones being mixed.
+    unused = [a for a in range(matrix.shape[0]) if a not in own]
+    if np.any(matrix[unused] @ mix > value):
         return None
     return mix
 
